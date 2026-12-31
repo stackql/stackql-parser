@@ -381,6 +381,7 @@ func skipToEnd(yylex interface{}) {
 %type <bytes> alter_object_type
 %type <ReferenceAction> fk_reference_action fk_on_delete fk_on_update
 %type <execVarDef> exec_var exec_payload
+%type <expr> exec_value
 %type <execVarDefOpt> opt_exec_payload
 %type <execVarDefs> exec_var_list
 %type <listArgsConcat> list_arg_concatamer
@@ -3915,15 +3916,25 @@ reserved_table_id:
   }
 
 exec_var:
-  at_id '=' value
+  at_id '=' exec_value
   {
     $$ = NewExecVarDef($1, $3)
   }
 
 exec_payload:
-  at_at_id '=' value
+  at_at_id '=' exec_value
   {
     $$ = NewExecVarDef($1, $3)
+  }
+
+exec_value:
+  value
+  {
+    $$ = $1
+  }
+| boolean_value
+  {
+    $$ = $1
   }
 
 opt_exec_payload:

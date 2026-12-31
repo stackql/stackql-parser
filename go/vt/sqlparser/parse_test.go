@@ -3073,3 +3073,26 @@ func BenchmarkParse3(b *testing.B) {
 		}
 	}
 }
+
+func TestExecArgumentLiterals(t *testing.T) {
+	stmt, err := Parse("EXEC a.b.c.d @id = 'x', @on = true, @off = FALSE, @none = null @@json = true")
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	exec, ok := stmt.(*Exec)
+	if !ok {
+		t.Fatalf("got %T, want *Exec", stmt)
+	}
+	want := []Expr{NewStrVal([]byte("x")), BoolVal(true), BoolVal(false), &NullVal{}}
+	if len(exec.ExecVarDefs) != len(want) {
+		t.Fatalf("got %d args, want %d", len(exec.ExecVarDefs), len(want))
+	}
+	for i, def := range exec.ExecVarDefs {
+		if !reflect.DeepEqual(def.Val, want[i]) {
+			t.Errorf("arg %d: got %#v, want %#v", i, def.Val, want[i])
+		}
+	}
+	if exec.OptExecPayload == nil || exec.OptExecPayload.Val != BoolVal(true) {
+		t.Errorf("payload: got %#v, want true", exec.OptExecPayload)
+	}
+}
